@@ -15,18 +15,61 @@
         var gameInstance = UnityLoader.instantiate("gameContainer", "Build/SnowRider3D-gd-1.json", { onProgress: UnityProgress, Module: { onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete") } } });
     </script>
     <script>
-  window.addEventListener('keydown', (e) => {
-    if (e.key === '9') {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key.toLowerCase().includes('score') || key.toLowerCase().includes('best')) {
-          localStorage.setItem(key, '140');
-        }
-      }
-      alert('High Score updated to 140! Refresh the page to see it.');
+  (function() {
+    // 1.0 = normal default speed
+    let speedMultiplier = 1.0;
+
+    // 1. Sync virtual clocks for performance.now() and Date.now()
+    const origPerfNow = performance.now.bind(performance);
+    const origDateNow = Date.now.bind(Date);
+    let lastPerf = origPerfNow();
+    let virtPerf = lastPerf;
+    let lastDate = origDateNow();
+    let virtDate = lastDate;
+
+    function updateClocks() {
+      const nowPerf = origPerfNow();
+      virtPerf += (nowPerf - lastPerf) * speedMultiplier;
+      lastPerf = nowPerf;
+
+      const nowDate = origDateNow();
+      virtDate += (nowDate - lastDate) * speedMultiplier;
+      lastDate = nowDate;
     }
-  });
+
+    performance.now = function() {
+      updateClocks();
+      return virtPerf;
+    };
+
+    Date.now = function() {
+      updateClocks();
+      return Math.floor(virtDate);
+    };
+
+    // 2. Hook requestAnimationFrame to feed scaled timestamps to Unity
+    const origRAF = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = function(callback) {
+      return origRAF(function() {
+        updateClocks();
+        callback(virtPerf);
+      });
+    };
+
+    // 3. Hotkeys (works on iPad Magic Keyboard)
+    // '1' = Normal speed (1.0x)
+    // '2' = Fast speed (2.0x - steerable)
+    // '3' = Turbo speed (10.0x)
+    // '0' = Slow-mo glitch jump (0.1x)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') speedMultiplier = 1.0;
+      if (e.key === '2') speedMultiplier = 2.0;
+      if (e.key === '3') speedMultiplier = 4.0;
+      if (e.key === '0') speedMultiplier = 0.1;
+    });
+  })();
 </script>
+
 
 
 
