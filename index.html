@@ -15,33 +15,19 @@
         var gameInstance = UnityLoader.instantiate("gameContainer", "Build/SnowRider3D-gd-1.json", { onProgress: UnityProgress, Module: { onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete") } } });
     </script>
     <script>
-  (function() {
-    // Starts at normal default speed (1.0x)
-    let speedMultiplier = 1.0;
-    let virtualTime = 0;
-    let lastRealTime = null;
-
-    const origRAF = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = function(callback) {
-      return origRAF(function(realTimestamp) {
-        if (lastRealTime === null) {
-          lastRealTime = realTimestamp;
-          virtualTime = realTimestamp;
-        } else {
-          virtualTime += (realTimestamp - lastRealTime) * speedMultiplier;
-          lastRealTime = realTimestamp;
+  window.addEventListener('keydown', (e) => {
+    if (e.key === '9') {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.toLowerCase().includes('score') || key.toLowerCase().includes('best')) {
+          localStorage.setItem(key, '140');
         }
-        callback(virtualTime);
-      });
-    };
-
-    // Press '1' for default speed (1.0x) or '2' for 5x speed (5.0x)
-    window.addEventListener('keydown', (e) => {
-      if (e.key === '1') speedMultiplier = 1.0;
-      if (e.key === '2') speedMultiplier = 5.0;
-    });
-  })();
+      }
+      alert('High Score updated to 140! Refresh the page to see it.');
+    }
+  });
 </script>
+
 
 
 </head>
