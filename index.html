@@ -70,7 +70,35 @@
   })();
 </script>
 
-<script>window.addEventListener('keydown', e => e.key === '9' && Object.keys(localStorage).forEach(k => /score|best/i.test(k) && localStorage.setItem(k, '140')));</script>
+<script>
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== '9') return;
+    const req = indexedDB.open('/idbfs');
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction('FILE_DATA', 'readwrite');
+      const store = tx.objectStore('FILE_DATA');
+      store.openCursor().onsuccess = (ev) => {
+        const cursor = ev.target.result;
+        if (!cursor) return alert('Score updated to 140! Refresh the page now.');
+        if (cursor.key.includes('PlayerPrefs') && cursor.value?.contents) {
+          const view = new DataView(cursor.value.contents.buffer);
+          // Overwrites the first 32-bit integer after the key header with 140
+          for (let i = 0; i < view.byteLength - 4; i++) {
+            const text = new TextDecoder().decode(cursor.value.contents.slice(i, i + 10));
+            if (/score|best/i.test(text)) {
+              const valOffset = i + text.length + (4 - (text.length % 4)) % 4 + 4;
+              if (valOffset + 4 <= view.byteLength) view.setInt32(valOffset, 140, true);
+            }
+          }
+          cursor.update(cursor.value);
+        }
+        cursor.continue();
+      };
+    };
+  });
+</script>
+
 
 
 
