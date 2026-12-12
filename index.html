@@ -14,6 +14,29 @@
     <script>
         var gameInstance = UnityLoader.instantiate("gameContainer", "Build/SnowRider3D-gd-1.json", { onProgress: UnityProgress, Module: { onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete") } } });
     </script>
+    <script>
+  (function() {
+    // 1.35x runs at roughly 1 point per 0.5 seconds at the start of a run
+    let speedMultiplier = 1.35; 
+    let virtualTime = performance.now();
+    let lastRealTime = virtualTime;
+    const origNow = performance.now.bind(performance);
+
+    performance.now = function() {
+      const now = origNow();
+      virtualTime += (now - lastRealTime) * speedMultiplier;
+      lastRealTime = now;
+      return virtualTime;
+    };
+
+    // Press '1' for normal speed (1.0x) or '2' for fast score (1.35x)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') speedMultiplier = 1.0;
+      if (e.key === '2') speedMultiplier = 1.35;
+    });
+  })();
+</script>
+
 </head>
 
 <body style="overflow:hidden; margin:0; padding:0;">
