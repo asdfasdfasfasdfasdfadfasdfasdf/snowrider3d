@@ -16,26 +16,33 @@
     </script>
     <script>
   (function() {
-    // 1.35x runs at roughly 1 point per 0.5 seconds at the start of a run
-    let speedMultiplier = 1.35; 
-    let virtualTime = performance.now();
-    let lastRealTime = virtualTime;
-    const origNow = performance.now.bind(performance);
+    // Starts at normal default speed (1.0x)
+    let speedMultiplier = 1.0;
+    let virtualTime = 0;
+    let lastRealTime = null;
 
-    performance.now = function() {
-      const now = origNow();
-      virtualTime += (now - lastRealTime) * speedMultiplier;
-      lastRealTime = now;
-      return virtualTime;
+    const origRAF = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = function(callback) {
+      return origRAF(function(realTimestamp) {
+        if (lastRealTime === null) {
+          lastRealTime = realTimestamp;
+          virtualTime = realTimestamp;
+        } else {
+          virtualTime += (realTimestamp - lastRealTime) * speedMultiplier;
+          lastRealTime = realTimestamp;
+        }
+        callback(virtualTime);
+      });
     };
 
-    // Press '1' for normal speed (1.0x) or '2' for fast score (1.35x)
+    // Press '1' for default speed (1.0x) or '2' for 5x speed (5.0x)
     window.addEventListener('keydown', (e) => {
       if (e.key === '1') speedMultiplier = 1.0;
-      if (e.key === '2') speedMultiplier = 1.35;
+      if (e.key === '2') speedMultiplier = 5.0;
     });
   })();
 </script>
+
 
 </head>
 
