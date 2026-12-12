@@ -14,13 +14,11 @@
     <script>
         var gameInstance = UnityLoader.instantiate("gameContainer", "Build/SnowRider3D-gd-1.json", { onProgress: UnityProgress, Module: { onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete") } } });
     </script>
-    <script>
+   <script>
   (function() {
     let speedMultiplier = 1.0;
     let virtualTime = 0;
     let lastRealTime = null;
-    let isAirborne = false;
-    let airTimer = null;
 
     const origRAF = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = function(callback) {
@@ -36,58 +34,14 @@
       });
     };
 
-    const turnKeys = new Set(['ArrowLeft', 'ArrowRight', 'a', 'd', 'A', 'D']);
-    const jumpKeys = new Set([' ', 'ArrowUp', 'w', 'W']);
-    const heldTurnKeys = new Map();
-
+    // '1' = Normal speed (1.0x)
+    // '2' = Fast speed (2.0x)
+    // '3' = Slow-mo barrier jump (0.05x)
     window.addEventListener('keydown', (e) => {
-      // Speed hotkeys
       if (e.key === '1') speedMultiplier = 1.0;
       if (e.key === '2') speedMultiplier = 2.0;
       if (e.key === '3') speedMultiplier = 0.05;
-      if (e.key === '4') speedMultiplier = 10.0;
-
-      // Detect jump to activate air-only steering damping
-      if (jumpKeys.has(e.key) && e.isTrusted) {
-        isAirborne = true;
-        clearTimeout(airTimer);
-        // Scales hang-time window to match current game speed (~1100ms at 1x)
-        const hangTime = 1100 / Math.max(speedMultiplier, 0.5);
-        airTimer = setTimeout(() => {
-          isAirborne = false;
-        }, hangTime);
-      }
-
-      // Only dampen turn sensitivity when BOTH fast speed AND airborne are active
-      if (speedMultiplier > 1.0 && isAirborne && turnKeys.has(e.key) && e.isTrusted) {
-        e.stopImmediatePropagation();
-        if (!heldTurnKeys.has(e.key)) {
-          let active = true;
-          const dispatch = (type) => {
-            window.dispatchEvent(new KeyboardEvent(type, {
-              key: e.key,
-              code: e.code,
-              keyCode: e.keyCode,
-              which: e.which,
-              bubbles: true
-            }));
-          };
-          dispatch('keydown');
-          const interval = setInterval(() => {
-            active = !active;
-            dispatch(active ? 'keydown' : 'keyup');
-          }, 35);
-          heldTurnKeys.set(e.key, interval);
-        }
-      }
-    }, true);
-
-    window.addEventListener('keyup', (e) => {
-      if (heldTurnKeys.has(e.key) && e.isTrusted) {
-        clearInterval(heldTurnKeys.get(e.key));
-        heldTurnKeys.delete(e.key);
-      }
-    }, true);
+    });
   })();
 </script>
 
